@@ -569,7 +569,7 @@ export class AnalysisStatistics {
     let eval_num_after_uncapped = 0;
     let win_rate_loss_list = [];
 
-    // Ignore moves on dead drawn or forced mate (Described as "Exploitability" in https://github.com/ianfab/chess-analysis/blob/main/README.md)
+    // Ignore moves on dead drawn, clear win or forced mate (Described as "Exploitability" in https://github.com/ianfab/chess-analysis/blob/main/README.md)
     for (i = evaluations.length - 1; i >= 0; i--) {
       current_evaluation = evaluations[i];
       if (
@@ -585,13 +585,17 @@ export class AnalysisStatistics {
         }
         invalid_evaluation_start_index = i;
       } else if (
-        current_evaluation.IsBestMoveMate &&
-        current_evaluation.IsActualMoveMate &&
         current_evaluation.EvaluationNumberBestMove *
           current_evaluation.EvaluationNumberActualMove >=
-          0
+          0 &&
+        ((current_evaluation.IsBestMoveMate &&
+          current_evaluation.IsActualMoveMate) ||
+          (Math.abs(current_evaluation.EvaluationNumberBestMove) >=
+            this.MATE_NUMBER_CLAMP_VALUE &&
+            Math.abs(current_evaluation.EvaluationNumberActualMove) >=
+              this.MATE_NUMBER_CLAMP_VALUE))
       ) {
-        // Forced mate (same side) or checkmated positions are not meaningful
+        // Forced mate (same side) or clearly winning / losing positions (same side) are not meaningful
         if (!invalid_end_sequence_type) {
           invalid_end_sequence_type = "mate";
         } else if (invalid_end_sequence_type != "mate") {
